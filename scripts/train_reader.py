@@ -28,13 +28,14 @@ from transformers import AutoModel, AutoTokenizer
 
 STATES = ["individual", "adopted", "iesg", "dormant", "rfc"]
 STEPS = 4
+SEALED = pd.Timestamp("2022-01-01", tz="UTC")
 MODEL = os.environ.get("RFC_ORACLE_READER", "distilbert-base-uncased")
 
 
 class Reader(nn.Module):
     def __init__(self):
         super().__init__()
-        self.body = AutoModel.from_pretrained(MODEL)
+        self.body = AutoModel.from_pretrained(MODEL, use_kernels=False)
         self.head = nn.Sequential(
             nn.Dropout(0.2), nn.Linear(self.body.config.hidden_size, STEPS * len(STATES))
         )
@@ -114,7 +115,10 @@ def main():
     parser.add_argument("--batch", type=int, default=32)
     parser.add_argument("--rate", type=float, default=3e-5)
     parser.add_argument("--length", type=int, default=384)
+    parser.add_argument("--save", type=Path, help="save the trained copy here instead of scoring")
     args = parser.parse_args()
+    if args.save and len(args.dates) != 1:
+        parser.error("--save needs exactly one date")
     args.out.mkdir(parents=True, exist_ok=True)
 
     data = pd.read_parquet(args.data)
@@ -131,7 +135,7 @@ def main():
 
     for text in args.dates:
         out = args.out / f"{text}.parquet"
-        if out.exists():
+        if out.exists() and not args.save:
             continue
         started = time.time()
         as_of = pd.Timestamp(f"{text}-01", tz="UTC")
@@ -143,6 +147,13 @@ def main():
         until = as_of + pd.DateOffset(months=args.months)
         score = np.flatnonzero((data["cutoff"] >= as_of) & (data["cutoff"] < until))
         model = train([tokens[i] for i in learn], targets[learn], args, pad)
+        if args.save:
+            args.save.mkdir(parents=True, exist_ok=True)
+            model.body.save_pretrained(args.save)
+            tokenizer.save_pretrained(args.save)
+            torch.save(model.head.state_dict(), args.save / "head.pt")
+            print(f"saved a copy that learned from {len(learn)} rows", flush=True)
+            return
         chances = predict(model, [tokens[i] for i in score], args, pad)
         result = data.iloc[score][["name", "cutoff"]].copy()
         for k in range(STEPS):
@@ -151,15 +162,13 @@ def main():
             result[f"reader_{state}"] = chances[:, 0, STATES.index(state)]
         result.to_parquet(out, index=False)
 
-        # Only dates whose outcomes fall before the sealed test period are ever loaded here.
-        y = data.iloc[score]["rfc_24m"].to_numpy(float)
-        ap = average_precision_score(y, result[f"reader_rfc_{STEPS}"])
-        print(
-            f"{text}: learned from {len(learn)}, scored {len(score)}, PR-AUC {ap:.3f} "
-            f"(base {y.mean():.3f}), {time.time() - started:.0f}s, "
-            f"{torch.cuda.max_memory_allocated() / 1e9:.1f} GB",
-            flush=True,
-        )
+        note = f"{text}: learned from {len(learn)}, scored {len(score)}"
+        # Outcomes in the sealed test period and later are never scored here.
+        if until <= SEALED:
+            y = data.iloc[score]["rfc_24m"].to_numpy(float)
+            ap = average_precision_score(y, result[f"reader_rfc_{STEPS}"])
+            note += f", PR-AUC {ap:.3f} (base {y.mean():.3f})"
+        print(f"{note}, {time.time() - started:.0f}s", flush=True)
         del model
         torch.cuda.empty_cache()
 
