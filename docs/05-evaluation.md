@@ -125,3 +125,33 @@ Written before the test was run.
   with 95% intervals that exclude zero, resampling whole lineages.
 - Expected weakness: forecasts for adopted drafts will probably be too high.
 - Nothing is changed in response to the result. Any later version is judged on new data.
+
+## Final test, January 2022 to July 2024
+
+Run once, after the design was frozen in commit 6a0caef. **Passed.** 16,865 forecasts, 2,058 of which
+became RFCs within 24 months. PR-AUC averaged over the six cutoffs:
+
+| Model | Individual | Adopted | IESG review | Dormant | Log loss, all |
+|---|---|---|---|---|---|
+| Rule of thumb | 0.033 | 0.239 | 0.797 | 0.038 | 0.299 |
+| Prefix and revision band | 0.043 | 0.244 | 0.782 | 0.069 | 0.301 |
+| Classifier | 0.338 | 0.539 | 0.911 | 0.193 | 0.189 |
+| Classifier, recent years weighted | 0.355 | 0.538 | 0.906 | 0.214 | 0.186 |
+| Expiry final | 0.381 | 0.534 | 0.909 | 0.013 | 0.197 |
+| Revivable path | 0.375 | 0.535 | 0.910 | 0.195 | 0.194 |
+| Revivable path, recent years weighted | 0.357 | 0.534 | 0.908 | 0.183 | 0.192 |
+| Neural path | 0.327 | 0.483 | 0.860 | 0.152 | 0.200 |
+| **Average of six** | 0.378 | 0.547 | 0.909 | 0.209 | 0.186 |
+
+Gain of the average over the rule of thumb, 95% interval: individual +0.246 to +0.408, adopted +0.268
+to +0.348.
+
+What did not work as hoped:
+
+- The revivable path model beats final expiry on dormant drafts (+0.086 to +0.239) and not on
+  individual, adopted or IESG drafts. A plain classifier ranks dormant drafts about as well, so the
+  path model is not needed for that.
+- The average beats the plain classifier clearly only on individual drafts (+0.011 to +0.058).
+- Forecasts are too high in every band. Live drafts given 20% to 30% were published 18% of the time;
+  those given 0% to 10%, 1% of the time. Adopted drafts were given 30% on average and 23% were
+  published.

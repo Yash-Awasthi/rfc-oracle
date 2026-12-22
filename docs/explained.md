@@ -51,7 +51,7 @@ standard model with expiry as the end cannot represent.
 **Neural path model.** The same idea, with a neural network producing the step probabilities.
 
 **Average.** The final forecast averages six models. They make different mistakes, so the average
-beats each one alone on overall error.
+had the lowest overall error, although the plain classifier came very close.
 
 ## How it is judged
 
@@ -67,9 +67,11 @@ slowly tune the project to them.
 
 ## What can be claimed
 
-- The models beat the usual rule of thumb by a wide margin in the backtest.
+- The models beat the usual rule of thumb by a wide margin.
+- They passed a final test on 2022 to 2024 that was run once, after the design was fixed.
 - The path model is clearly better than final expiry on dormant drafts only. On live drafts the two
-  are too close to separate.
+  are too close to separate. A plain classifier also ranks dormant drafts well.
+- Forecasts run somewhat high, because fewer drafts are published now than in the training years.
 - Multi-state models already exist in medical statistics. Applying one to standards is an adaptation,
   not an invention.
 

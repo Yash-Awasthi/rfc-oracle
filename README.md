@@ -3,8 +3,8 @@
 Most Internet-Drafts never become RFCs. This project forecasts which ones will, how long they
 will take, and which expired drafts are likely to come back.
 
-Status: work in progress. Data, models and backtests work. The final test on 2022 to 2024 has not
-been run, and the command-line tool is not built yet.
+Status: work in progress. Data, models and backtests work. The final test on 2022 to 2024 passed.
+The command-line tool is not built yet.
 
 ## Setup
 

@@ -13,7 +13,7 @@
 - [ ] Reduce overconfidence on adopted drafts
 - [x] Automated tests
 - [x] Working group stage features
-- [ ] Final test run and evaluation report
+- [x] Final test run and evaluation report
 - [ ] Command-line tool: `rfc-oracle <draft-name>`, with a batch mode
 - [ ] Model card
 
