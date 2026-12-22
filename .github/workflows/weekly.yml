@@ -14,14 +14,18 @@ permissions:
 
 env:
   RELEASE: model-v1
+  RELEASE_V2: model-v2
   RFC_ORACLE_RAW: data/raw
   RFC_ORACLE_MODEL: models/forecaster.joblib
   RFC_ORACLE_SITE: site
+  RFC_ORACLE_MODEL_V2: models/forecaster_v2.joblib
+  RFC_ORACLE_READER_DIR: models/reader
+  RFC_ORACLE_MAIL_INDEX: data/mail/index
 
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -44,7 +48,29 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add site
-          git commit -m "Publish forecasts for $(date -u +%F)"
+          git diff --cached --quiet || git commit -m "Publish forecasts for $(date -u +%F)"
+          git pull --rebase
+          git push
+      # Version 1 is already recorded, so a problem here cannot hold it back.
+      - name: Publish version 2 beside it
+        id: v2
+        continue-on-error: true
+        timeout-minutes: 60
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RFC_ORACLE_SENDER_KEY: ${{ secrets.RFC_ORACLE_SENDER_KEY }}
+        run: |
+          mkdir v2
+          gh release download "$RELEASE_V2" --dir v2
+          (cd v2 && sha256sum --check SHA256SUMS)
+          mkdir -p models data/mail
+          mv v2/forecaster_v2.joblib models/
+          tar -xzf v2/reader.tar.gz -C models
+          tar -xzf v2/mail-index.tar.gz -C data/mail
+          uv sync --frozen --no-dev --extra reader
+          uv run --no-sync python -m rfc_oracle.publish_v2
+          git add site
+          git diff --cached --quiet || git commit -m "Publish version 2 forecasts for $(date -u +%F)"
           git pull --rebase
           git push
       - uses: actions/configure-pages@v5
@@ -53,3 +79,8 @@ jobs:
           path: site
       - id: deploy
         uses: actions/deploy-pages@v4
+      - name: Report a version 2 failure
+        if: steps.v2.outcome == 'failure'
+        run: |
+          echo "::error::Version 1 was published, but version 2 was not"
+          exit 1

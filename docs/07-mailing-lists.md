@@ -99,3 +99,37 @@ Six-model average with discussion counts, with and without the language model's 
 
 Together, version 2 takes log loss on these dates from 0.1990 to 0.1943. These dates were used to
 choose the design, so the fair comparison with version 1 is the weekly public record.
+
+## Weekly use
+
+Version 2 was fitted on outcomes known by 22 December 2026 and then frozen. Each week, after version 1
+is published, a second step forecasts the same drafts as of the same moment:
+
+1. It continues a compact index of the archive, reading only messages that arrived since the index
+   was built. The index says which message concerns which draft, when, and in which thread. It has no
+   subjects, text or addresses. Senders are hashed with a secret key, so the hashes cannot be
+   reversed by hashing known addresses.
+2. It fetches the recent messages about live drafts, scores them, and discards the text.
+3. It writes `site/forecasts_v2`, never touching version 1's files. If more than 2% of the messages
+   cannot be read, or the two versions cover different drafts, it publishes nothing that week.
+
+For July 2026 the live code gave the same discussion counts as the training data for all 4,429
+drafts, and the same text for 1,523 of the 1,532 with discussion. The rest differed only in the order
+of messages sent in the same second.
+
+One gap was found and fixed before fitting: drafts from July 2020 had no language model scores,
+because that year's copy ran before later rows were prepared. No backtest result used those rows.
+
+To rebuild it, set `RFC_ORACLE_SENDER_KEY` to a random secret of at least 32 characters, then:
+
+    uv sync --extra reader
+    uv run python -m rfc_oracle.mail
+    uv run python -m rfc_oracle.mail_text --first 2008-01
+    uv run python -m rfc_oracle.discussion
+    uv run python -m rfc_oracle.reader_inputs --last 2026-07
+    uv run scripts/train_reader.py 2010-01 2011-01    # and each January to 2026-01
+    uv run scripts/train_reader.py 2026-12 --save models/reader
+    uv run python -m rfc_oracle.train --discussion data/discussion.parquet --reader data/reader --out models/forecaster_v2.joblib
+    uv run python -m rfc_oracle.mail_index
+
+The language model steps need an NVIDIA GPU.

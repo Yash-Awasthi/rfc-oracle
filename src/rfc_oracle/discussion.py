@@ -9,6 +9,7 @@ from bisect import bisect_right
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from datetime import UTC, datetime, timedelta
+from itertools import chain
 from pathlib import Path
 
 import pandas as pd
@@ -58,46 +59,64 @@ def visible_at(date, received):
     return max(sent, arrived)
 
 
-def linked_messages(path):
-    """(draft, time, sender, message id, thread, is reply, topics, source) for each human message."""
-    threads, found = {}, []
-    source = path.name.removesuffix(".jsonl.gz")
+def link(rows, source, threads):
+    """Yield (drafts, time, sender, message id, thread, is reply, topics, source) in archive order.
+
+    Covers every message about a draft. The time is None for those that are not counted, which only
+    carry the thread on. `threads` is updated, so a list can be continued later.
+    """
+    for row in rows:
+        subject = row["subject"].lower()
+        names = {re.sub(r"-\d\d$", "", name) for name in DRAFT.findall(subject)}
+        parent = threads.get(row["parent"])
+        root = parent[0] if parent else row["id"]
+        names = names or (parent[1] if parent else set())
+        if not names:
+            continue
+        threads[row["id"]] = (root, names)
+        when = None if AUTOMATIC.search(subject) else visible_at(row["date"], row["received"])
+        topics = tuple(bool(pattern.search(subject)) for pattern in TOPICS.values())
+        yield (
+            names,
+            when,
+            row["sender"],
+            row["id"],
+            root,
+            bool(parent),
+            topics,
+            (source, row["uid"]),
+        )
+
+
+def read_headers(path):
     with gzip.open(path, "rt", encoding="utf-8") as handle:
-        for line in handle:
-            row = json.loads(line)
-            subject = row["subject"].lower()
-            names = {re.sub(r"-\d\d$", "", name) for name in DRAFT.findall(subject)}
-            parent = threads.get(row["parent"])
-            root = parent[0] if parent else row["id"]
-            names = names or (parent[1] if parent else set())
-            if not names:
-                continue
-            threads[row["id"]] = (root, names)
-            when = visible_at(row["date"], row["received"])
-            if when is None or AUTOMATIC.search(subject):
-                continue
-            topics = tuple(bool(pattern.search(subject)) for pattern in TOPICS.values())
-            for name in names:
-                found.append(
-                    (name, when, row["sender"], row["id"], root, bool(parent), topics)
-                    + ((source, row["uid"]),)
-                )
-    return found
+        yield from map(json.loads, handle)
+
+
+def linked_messages(path):
+    return list(link(read_headers(path), path.name.removesuffix(".jsonl.gz"), {}))
+
+
+def by_draft(linked):
+    """Counted messages by draft in time order, taking a cross-posted message once."""
+    drafts = defaultdict(dict)
+    for names, *message in linked:
+        if message[0] is None:
+            continue
+        for name in names:
+            kept = drafts[name].get(message[2])
+            if kept is None or message[0] < kept[0]:
+                drafts[name][message[2]] = message
+    return {
+        name: sorted(messages.values(), key=lambda m: (m[0], m[2]))
+        for name, messages in drafts.items()
+    }
 
 
 def load_messages(folder):
-    """Messages by draft in time order, counting a cross-posted message once."""
-    by_draft = defaultdict(dict)
     with ProcessPoolExecutor(6) as pool:
-        for found in pool.map(linked_messages, sorted(folder.glob("*.jsonl.gz")), chunksize=8):
-            for name, *message in found:
-                kept = by_draft[name].get(message[2])
-                if kept is None or message[0] < kept[0]:
-                    by_draft[name][message[2]] = message
-    return {
-        name: sorted(messages.values(), key=lambda m: (m[0], m[2]))
-        for name, messages in by_draft.items()
-    }
+        found = pool.map(linked_messages, sorted(folder.glob("*.jsonl.gz")), chunksize=8)
+        return by_draft(chain.from_iterable(found))
 
 
 def features(messages, names, when):

@@ -68,6 +68,30 @@ def plain_text(header, body):
     return ""
 
 
+def fetch_texts(server, wanted):
+    """Cleaned text by uid for messages in the selected folder."""
+    texts = {}
+    parts = (
+        "(BODY.PEEK[HEADER.FIELDS (CONTENT-TYPE CONTENT-TRANSFER-ENCODING)] "
+        f"BODY.PEEK[TEXT]<0.{FETCH_BYTES}>)"
+    )
+    for start in range(0, len(wanted), BATCH):
+        batch = ",".join(map(str, wanted[start : start + BATCH]))
+        pieces: dict[int, dict[str, bytes]] = defaultdict(dict)
+        uid = None
+        for item in server.uid("fetch", batch, parts)[1]:
+            if not isinstance(item, tuple):
+                continue
+            info = item[0].decode(errors="replace")
+            if match := re.search(r"UID (\d+)", info):
+                uid = int(match.group(1))
+            if uid is not None:
+                pieces[uid]["header" if "HEADER" in info else "body"] = item[1]
+        for uid, piece in pieces.items():
+            texts[uid] = clean(plain_text(piece.get("header", b""), piece.get("body", b"")))
+    return texts
+
+
 def fetch_list(name, folder, uids, out):
     path = out / f"{name}.jsonl.gz"
     done = set()
@@ -78,29 +102,10 @@ def fetch_list(name, folder, uids, out):
     if not wanted:
         return 0
     server = connect()
-    rows = []
     try:
         if server.select(f'"{folder}"', readonly=True)[0] != "OK":
             raise RuntimeError(f"cannot open {folder}")
-        parts = (
-            "(BODY.PEEK[HEADER.FIELDS (CONTENT-TYPE CONTENT-TRANSFER-ENCODING)] "
-            f"BODY.PEEK[TEXT]<0.{FETCH_BYTES}>)"
-        )
-        for start in range(0, len(wanted), BATCH):
-            batch = ",".join(map(str, wanted[start : start + BATCH]))
-            pieces: dict[int, dict[str, bytes]] = defaultdict(dict)
-            uid = None
-            for item in server.uid("fetch", batch, parts)[1]:
-                if not isinstance(item, tuple):
-                    continue
-                info = item[0].decode(errors="replace")
-                if match := re.search(r"UID (\d+)", info):
-                    uid = int(match.group(1))
-                if uid is not None:
-                    pieces[uid]["header" if "HEADER" in info else "body"] = item[1]
-            for uid, piece in pieces.items():
-                text = clean(plain_text(piece.get("header", b""), piece.get("body", b"")))
-                rows.append({"uid": uid, "text": text})
+        rows = [{"uid": u, "text": t} for u, t in fetch_texts(server, wanted).items()]
     finally:
         server.logout()
     with gzip.open(path, "at", encoding="utf-8") as handle:

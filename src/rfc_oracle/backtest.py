@@ -44,6 +44,20 @@ def forecast(data, origin, models, dates=None, extra=()):
     return result
 
 
+def add_mail(data, discussion=None, reader=None):
+    """Join mailing list features to the snapshots, and name the columns added."""
+    extra = []
+    if discussion:
+        extra += DISCUSSION_FEATURES
+        data = data.merge(pd.read_parquet(discussion), on=["name", "cutoff"], validate="one_to_one")
+    if reader:
+        scores = pd.concat([pd.read_parquet(path) for path in sorted(reader.glob("*.parquet"))])
+        extra += [name for name in scores.columns if name.startswith("reader_")]
+        # Drafts without discussion have no scores and stay blank.
+        data = data.merge(scores, on=["name", "cutoff"], how="left", validate="one_to_one")
+    return data, extra
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("origins", nargs="+", help="cutoffs such as 2016-01")
@@ -55,18 +69,7 @@ def main():
 
     args.out.mkdir(parents=True, exist_ok=True)
     data = add_rules(pd.read_parquet(args.data, filters=[("cutoff", "<=", VALIDATION)]))
-    extra = []
-    if args.discussion:
-        extra = DISCUSSION_FEATURES
-        counts = pd.read_parquet(args.discussion)
-        data = data.merge(counts, on=["name", "cutoff"], validate="one_to_one")
-    if args.reader:
-        scores = pd.concat(
-            [pd.read_parquet(path) for path in sorted(args.reader.glob("*.parquet"))]
-        )
-        extra = extra + [name for name in scores.columns if name.startswith("reader_")]
-        # Drafts without discussion have no scores and stay blank.
-        data = data.merge(scores, on=["name", "cutoff"], how="left", validate="one_to_one")
+    data, extra = add_mail(data, args.discussion, args.reader)
     for text in args.origins:
         origin = pd.Timestamp(f"{text}-01", tz="UTC")
         if origin > VALIDATION:

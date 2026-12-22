@@ -12,9 +12,12 @@ from rfc_oracle.snapshots import FEATURES, HORIZON_MONTHS
 class Forecaster:
     """The plain average, in log-odds, of the six base models."""
 
+    def __init__(self, extra=()):
+        self.extra = list(extra)
+
     def fit(self, data, as_of):
         self.as_of = as_of
-        self.encoder = Encoder().fit(data)
+        self.encoder = Encoder(extra=self.extra).fit(data)
         x = self.encoder.transform(data)
         self.models = {}
         for name, model in candidates().items():
@@ -40,5 +43,9 @@ class Forecaster:
         size = len(numeric)
         table = pd.DataFrame(parts[:, :size], columns=numeric)
         table["state"] = parts[:, size : size + 4].sum(axis=1)
-        table["title and abstract"] = parts[:, size + 4 : -1].sum(axis=1)
+        # Models saved before version 2 have no extra features.
+        extra = getattr(self, "extra", [])
+        end = size + 4 + len(extra)
+        table[extra] = parts[:, size + 4 : end]
+        table["title and abstract"] = parts[:, end:-1].sum(axis=1)
         return table

@@ -65,13 +65,16 @@ def update(raw):
         print(f"{table}: {len(rows)} in total")
 
 
-def forecast_all(history, forecaster, now):
+def forecast_all(history, forecaster, now, describe=None):
+    """Forecast every live draft. `describe` adds columns to the rows before the forecast."""
     rows = []
     for name, row in history.rows_at(now).items():
         first = history.first_version.get(name)
         text = f"{first['title']} {first['abstract']}" if first else ""
         rows.append(row | {"name": name, "text": text})
     frame = pd.DataFrame(rows)
+    if describe:
+        frame = describe(frame)
     chance, each = forecaster.predict(frame)
     rule = [is_adopted(n) and r >= 3 for n, r in zip(frame.name, frame.own_revisions, strict=True)]
     table = pd.DataFrame(
@@ -114,15 +117,15 @@ def track_record(folder, history, now):
     return records
 
 
-def publish(raw, model_path, site, now):
-    folder = site / "forecasts"
+def publish(raw, model_path, site, now, version="", describe=None):
+    folder = site / f"forecasts{version}"
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / f"{now:%Y-%m-%d}.csv"
     if target.exists():
         raise FileExistsError(f"{target.name} is already published and is never rewritten")
 
     history = History(raw)
-    table = forecast_all(history, joblib.load(model_path), now)
+    table = forecast_all(history, joblib.load(model_path), now, describe)
     table.to_csv(target, index=False, lineterminator="\n", quoting=csv.QUOTE_MINIMAL)
 
     summary = {
@@ -132,7 +135,9 @@ def publish(raw, model_path, site, now):
         "states": {state: int((table["state"] == state).sum()) for state in LIVE},
         "record": track_record(folder, history, now),
     }
-    (site / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    (site / f"summary{version}.json").write_text(
+        json.dumps(summary, indent=2) + "\n", encoding="utf-8"
+    )
     return table
 
 
@@ -148,7 +153,11 @@ def main():
     args = parser.parse_args()
     if not args.no_update:
         update(args.raw)
-    table = publish(args.raw, args.model, args.site, datetime.now(UTC))
+    now = datetime.now(UTC)
+    if (args.site / "forecasts" / f"{now:%Y-%m-%d}.csv").exists():
+        print("already published today")
+        return
+    table = publish(args.raw, args.model, args.site, now)
     print(table.groupby("state")["forecast"].agg(["size", "mean"]).round(3).to_string())
 
 

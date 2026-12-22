@@ -50,6 +50,10 @@ standard model with expiry as the end cannot represent.
 
 **Neural path model.** The same idea, with a neural network producing the step probabilities.
 
+**Version 2.** The same models, given two more kinds of clue from the mailing lists: how much people
+are discussing a draft, and what a small language model makes of what they say. Counting helped more
+than reading. It is published next to version 1, so real outcomes can show which is better.
+
 **Average.** The final forecast averages six models. They make different mistakes, so the average
 had the lowest overall error, although the plain classifier came very close.
 

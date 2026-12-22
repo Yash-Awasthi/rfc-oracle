@@ -89,6 +89,27 @@ def parse(raw):
     }
 
 
+def fetch_headers(server, wanted, by_uid=False):
+    """Parsed headers for a range of messages in the selected folder."""
+    parts = f"(UID INTERNALDATE BODY.PEEK[HEADER.FIELDS ({FIELDS})])"
+    items = (server.uid("fetch", wanted, parts) if by_uid else server.fetch(wanted, parts))[1]
+    rows = []
+    for item in items:
+        if not isinstance(item, tuple):
+            continue
+        info = item[0].decode()
+        uid = re.search(r"UID (\d+)", info)
+        received = re.search(r'INTERNALDATE "([^"]+)"', info)
+        rows.append(
+            parse(item[1])
+            | {
+                "uid": int(uid.group(1)) if uid else None,
+                "received": received.group(1) if received else None,
+            }
+        )
+    return rows
+
+
 def save_list(name, folder, out):
     path = out / f"{name}.jsonl.gz"
     if path.exists():
@@ -103,21 +124,9 @@ def save_list(name, folder, out):
         with gzip.open(partial, "wt", encoding="utf-8") as handle:
             for start in range(1, total + 1, BATCH):
                 wanted = f"{start}:{min(start + BATCH - 1, total)}"
-                items = server.fetch(
-                    wanted, f"(UID INTERNALDATE BODY.PEEK[HEADER.FIELDS ({FIELDS})])"
-                )[1]
-                for item in items:
-                    if not isinstance(item, tuple):
-                        continue
-                    info = item[0].decode()
-                    uid = re.search(r"UID (\d+)", info)
-                    received = re.search(r'INTERNALDATE "([^"]+)"', info)
-                    row = parse(item[1]) | {
-                        "uid": int(uid.group(1)) if uid else None,
-                        "received": received.group(1) if received else None,
-                    }
-                    handle.write(json.dumps(row) + "\n")
-                    saved += 1
+                rows = fetch_headers(server, wanted)
+                handle.writelines(json.dumps(row) + "\n" for row in rows)
+                saved += len(rows)
         if saved < 0.99 * total:
             raise RuntimeError(f"{folder}: saved {saved} of {total}")
         partial.replace(path)

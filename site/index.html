@@ -35,9 +35,12 @@ weekly and never rewritten, so anyone can check them later.</p>
     <option value="dormant">Dormant</option>
   </select>
 </form>
+<p class="soft">Version 2 also reads mailing list discussion. It did slightly better on past dates, and is
+published beside version 1 to see whether that holds.</p>
 <p class="soft" id="count"></p>
 <div class="scroll"><table>
-  <thead><tr><th>Draft</th><th>State</th><th class="number">Chance</th><th></th></tr></thead>
+  <thead><tr><th>Draft</th><th>State</th><th class="number">Chance</th><th></th>
+  <th class="number">Version 2</th></tr></thead>
   <tbody id="drafts"></tbody>
 </table></div>
 
@@ -45,7 +48,7 @@ weekly and never rewritten, so anyone can check them later.</p>
 <p>Each row is one published file. Results are final 24 months after the date, so early counts are
 expected to be well below the forecast.</p>
 <div class="scroll"><table>
-  <thead><tr><th>Published</th><th class="number">Drafts</th><th class="number">RFCs expected</th>
+  <thead><tr><th>Published</th><th>Version</th><th class="number">Drafts</th><th class="number">RFCs expected</th>
   <th class="number">RFCs so far</th><th>Final on</th><th class="number">Brier score</th></tr></thead>
   <tbody id="record"></tbody>
 </table></div>
@@ -59,11 +62,21 @@ are probably rated too low. These are statistical estimates, not judgements of q
 const SHOWN = 200;
 const $ = id => document.getElementById(id);
 let drafts = [];
+let second = new Map();
 
 function cell(row, content, className) {
   const td = row.insertCell();
   if (className) td.className = className;
   td.append(content);
+}
+
+const percent = p => p < 0.01 ? "<1%" : Math.round(p * 100) + "%";
+
+function parse(text) {
+  return text.trim().split("\n").slice(1).map(line => {
+    const [name, state, forecast] = line.split(",");
+    return { name, state, forecast: Number(forecast) };
+  });
 }
 
 function show() {
@@ -83,8 +96,9 @@ function show() {
     meter.setAttribute("aria-hidden", "true");
     cell(row, link);
     cell(row, d.state === "iesg" ? "IESG review" : d.state);
-    cell(row, d.forecast < 0.01 ? "<1%" : Math.round(d.forecast * 100) + "%", "number");
+    cell(row, percent(d.forecast), "number");
     cell(row, meter);
+    cell(row, second.has(d.name) ? percent(second.get(d.name)) : "–", "number");
   }
 }
 
@@ -96,17 +110,30 @@ async function load() {
   };
   const summary = await (await get("summary.json")).json();
   const text = await (await get("forecasts/" + summary.latest)).text();
-  drafts = text.trim().split("\n").slice(1).map(line => {
-    const [name, state, forecast] = line.split(",");
-    return { name, state, forecast: Number(forecast) };
-  });
-  $("status").textContent = `Latest forecasts: ${summary.latest.replace(".csv", "")}`;
-  for (const r of summary.record.toReversed()) {
+  drafts = parse(text);
+  const records = summary.record.map(r => ({ ...r, version: 1, folder: "forecasts" }));
+  let note = "";
+  try {
+    const other = await (await get("summary_v2.json")).json();
+    records.push(...other.record.map(r => ({ ...r, version: 2, folder: "forecasts_v2" })));
+    if (other.latest === summary.latest) {
+      const rows = parse(await (await get("forecasts_v2/" + other.latest)).text());
+      second = new Map(rows.map(d => [d.name, d.forecast]));
+    } else {
+      note = ". Version 2 is missing for this date";
+    }
+  } catch (error) {
+    note = ". Version 2 could not be loaded";
+  }
+  records.sort((a, b) => b.date.localeCompare(a.date) || a.version - b.version);
+  $("status").textContent = `Latest forecasts: ${summary.latest.replace(".csv", "")}${note}`;
+  for (const r of records) {
     const row = $("record").insertRow();
     const link = document.createElement("a");
-    link.href = `forecasts/${r.date}.csv`;
+    link.href = `${r.folder}/${r.date}.csv`;
     link.textContent = r.date;
     cell(row, link);
+    cell(row, String(r.version));
     for (const value of [r.drafts, r.expected_rfcs, r.rfcs_so_far]) cell(row, String(value), "number");
     cell(row, r.due);
     cell(row, r.final ? String(r.brier) : "pending", "number");

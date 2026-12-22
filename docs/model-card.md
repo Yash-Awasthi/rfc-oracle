@@ -29,6 +29,17 @@ On January 2022 to July 2024, run once after the design was fixed:
 A single boosted classifier comes close on everything except individual drafts. See
 [05-evaluation.md](05-evaluation.md).
 
+## Version 2
+
+Version 2 adds counts of mailing list discussion and the scores of a small language model that reads
+it. On past dates from 2015 to 2020 its log loss was 0.1943, against 0.1990 for version 1. Those dates
+were used to choose the design, and the 2022 to 2024 test was not run on it, so its advantage is not
+yet confirmed. Both versions are published weekly to settle that. The command-line tool uses
+version 1.
+
+Its language model sees messages with draft, group and sender names removed, but the topic can still
+give a draft away. It reads only discussion on group lists, so drafts discussed elsewhere look silent.
+
 ## Limits
 
 - **Forecasts run high.** Fewer drafts are published now than in the training years. In the test,
@@ -36,7 +47,7 @@ A single boosted classifier comes close on everything except individual drafts. 
 - **It does not see the Independent Submission, IRTF or IAB publication process.** Drafts far along
   those routes, outside the IESG, are probably rated too low.
 - It covers drafts revised within the last two years. It refuses published, replaced and older ones.
-- It does not read the draft or the mailing lists, only the title and abstract as first submitted.
+- Version 1 does not read the draft or the mailing lists, only the title and abstract as first submitted.
 - Links between renamed drafts are undated and assumed known once both drafts exist. Late links could
   make past results look slightly better than they would have been.
 - Author and working group figures date from the last bulk download. The draft's own history is live.

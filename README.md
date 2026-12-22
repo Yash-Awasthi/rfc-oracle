@@ -55,7 +55,13 @@ A scheduled job forecasts every live draft each Monday with the same frozen mode
 `site/forecasts`, are never rewritten, and are scored on the site as outcomes arrive. The model and
 its base data are in the `model-v1` release.
 
-Paths can be set with `RFC_ORACLE_RAW`, `RFC_ORACLE_MODEL` and `RFC_ORACLE_SITE`.
+Version 2 also uses mailing list discussion, partly through a small fine-tuned language model. It did
+slightly better on past dates (log loss 0.1943 against 0.1990). Its forecasts for the same drafts go
+in `site/forecasts_v2`, and the public record will show whether the gain is real. Its files are in the
+`model-v2` release. See [docs/07-mailing-lists.md](docs/07-mailing-lists.md).
+
+Paths can be set with `RFC_ORACLE_RAW`, `RFC_ORACLE_MODEL` and `RFC_ORACLE_SITE`, and for
+version 2 `RFC_ORACLE_MODEL_V2`, `RFC_ORACLE_READER_DIR` and `RFC_ORACLE_MAIL_INDEX`.
 
 ## Documents
 
@@ -67,7 +73,6 @@ Paths can be set with `RFC_ORACLE_RAW`, `RFC_ORACLE_MODEL` and `RFC_ORACLE_SITE`
 - [docs/05-evaluation.md](docs/05-evaluation.md): splits, baselines, metrics and the pass criteria
 - [docs/06-roadmap.md](docs/06-roadmap.md): what is done and what comes next
 - [docs/model-card.md](docs/model-card.md): performance, limits and suitable use
-
 - [docs/07-mailing-lists.md](docs/07-mailing-lists.md): version 2, using mailing list discussion
 
 ## Licence
