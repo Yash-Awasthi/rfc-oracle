@@ -1,0 +1,62 @@
+"""Fit every base model as of past dates and save forecasts for the drafts alive on each date.
+
+Origins stop at the validation cutoff, so the test period is never read here.
+"""
+
+import argparse
+import time
+from pathlib import Path
+
+import pandas as pd
+
+from rfc_oracle.baselines import VALIDATION, add_rules, rate_by
+from rfc_oracle.models import DirectModel, Encoder, NeuralPathModel, PathModel, known_by
+from rfc_oracle.snapshots import HORIZON_MONTHS
+
+
+def candidates():
+    return {
+        "direct": DirectModel(),
+        "direct_recent": DirectModel(half_life=4),
+        "final_expiry": PathModel(half_life=4, final_expiry=True),
+        "path": PathModel(),
+        "path_recent": PathModel(half_life=4),
+        "neural_path": NeuralPathModel(half_life=4),
+    }
+
+
+def forecast(data, origin, models):
+    history = data[data["cutoff"] < origin].reset_index(drop=True)
+    rows = data[data["cutoff"] == origin].reset_index(drop=True)
+    encoder = Encoder().fit(history)
+    x_history, x_rows = encoder.transform(history), encoder.transform(rows)
+
+    labelled = history[known_by(history, origin, HORIZON_MONTHS)]
+    result = rows[["cutoff", "name", "family", "state", "rfc_24m"]].copy()
+    result["rule"] = rate_by(labelled, rows, ["rule"])
+    result["rule_bands"] = rate_by(labelled, rows, ["adopted", "revision_band"])
+    for name, model in models.items():
+        started = time.time()
+        result[name] = model.fit(x_history, history, origin).predict(x_rows, rows)
+        print(f"{origin:%Y-%m} {name} {time.time() - started:.0f}s", flush=True)
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("origins", nargs="+", help="cutoffs such as 2016-01")
+    parser.add_argument("--data", type=Path, default=Path("data/snapshots.parquet"))
+    parser.add_argument("--out", type=Path, default=Path("data/backtest"))
+    args = parser.parse_args()
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    data = add_rules(pd.read_parquet(args.data, filters=[("cutoff", "<=", VALIDATION)]))
+    for text in args.origins:
+        origin = pd.Timestamp(f"{text}-01", tz="UTC")
+        if origin > VALIDATION:
+            parser.error(f"{text} is after the validation cutoff")
+        forecast(data, origin, candidates()).to_parquet(args.out / f"{text}.parquet", index=False)
+
+
+if __name__ == "__main__":
+    main()
