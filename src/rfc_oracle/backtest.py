@@ -10,6 +10,7 @@ from pathlib import Path
 import pandas as pd
 
 from rfc_oracle.baselines import VALIDATION, add_rules, rate_by
+from rfc_oracle.discussion import DISCUSSION_FEATURES
 from rfc_oracle.models import DirectModel, Encoder, NeuralPathModel, PathModel, known_by
 from rfc_oracle.snapshots import HORIZON_MONTHS
 
@@ -25,11 +26,11 @@ def candidates():
     }
 
 
-def forecast(data, origin, models, dates=None):
+def forecast(data, origin, models, dates=None, extra=()):
     """Fit on outcomes known at `origin`, then forecast the drafts alive on `dates`."""
     history = data[data["cutoff"] < origin].reset_index(drop=True)
     rows = data[data["cutoff"].isin([origin] if dates is None else dates)].reset_index(drop=True)
-    encoder = Encoder().fit(history)
+    encoder = Encoder(extra=extra).fit(history)
     x_history, x_rows = encoder.transform(history), encoder.transform(rows)
 
     labelled = history[known_by(history, origin, HORIZON_MONTHS)]
@@ -48,15 +49,23 @@ def main():
     parser.add_argument("origins", nargs="+", help="cutoffs such as 2016-01")
     parser.add_argument("--data", type=Path, default=Path("data/snapshots.parquet"))
     parser.add_argument("--out", type=Path, default=Path("data/backtest"))
+    parser.add_argument("--discussion", type=Path, help="add these mailing list features")
     args = parser.parse_args()
 
     args.out.mkdir(parents=True, exist_ok=True)
     data = add_rules(pd.read_parquet(args.data, filters=[("cutoff", "<=", VALIDATION)]))
+    extra = []
+    if args.discussion:
+        extra = DISCUSSION_FEATURES
+        counts = pd.read_parquet(args.discussion)
+        data = data.merge(counts, on=["name", "cutoff"], validate="one_to_one")
     for text in args.origins:
         origin = pd.Timestamp(f"{text}-01", tz="UTC")
         if origin > VALIDATION:
             parser.error(f"{text} is after the validation cutoff")
-        forecast(data, origin, candidates()).to_parquet(args.out / f"{text}.parquet", index=False)
+        forecast(data, origin, candidates(), extra=extra).to_parquet(
+            args.out / f"{text}.parquet", index=False
+        )
 
 
 if __name__ == "__main__":

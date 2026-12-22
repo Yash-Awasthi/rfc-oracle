@@ -68,6 +68,8 @@ Paths can be set with `RFC_ORACLE_RAW`, `RFC_ORACLE_MODEL` and `RFC_ORACLE_SITE`
 - [docs/06-roadmap.md](docs/06-roadmap.md): what is done and what comes next
 - [docs/model-card.md](docs/model-card.md): performance, limits and suitable use
 
+- [docs/07-mailing-lists.md](docs/07-mailing-lists.md): version 2, using mailing list discussion
+
 ## Licence
 
 MIT. The data comes from the IETF Datatracker.

@@ -37,8 +37,8 @@ def recency_weight(frame, as_of, half_life_years):
 class Encoder:
     """Numeric features, current state and, optionally, compressed title and abstract text."""
 
-    def __init__(self, text_size=24):
-        self.text_size = text_size
+    def __init__(self, text_size=24, extra=()):
+        self.text_size, self.extra = text_size, list(extra)
 
     def fit(self, frame):
         if self.text_size:
@@ -55,6 +55,9 @@ class Encoder:
             frame[NUMERIC].astype(float).to_numpy(),
             np.stack([(frame["state"] == s).to_numpy(float) for s in LIVE], axis=1),
         ]
+        # Models saved before version 2 have no extra features.
+        if extra := getattr(self, "extra", []):
+            parts.append(frame[extra].astype(float).to_numpy())
         if self.text_size:
             unique = frame.drop_duplicates("name")
             vectors = self.svd.transform(self.tfidf.transform(unique["text"]))

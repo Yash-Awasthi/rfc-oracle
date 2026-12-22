@@ -21,7 +21,8 @@ Version 2, to be judged on new data because the 2022 to 2024 test has been used:
 
 - [ ] Correct the forecasts that run high
 - [ ] Use Independent Submission, IRTF and IAB stream states
-- [ ] Mailing list discussion as a signal
+- [x] Mailing list discussion counts, which passed their preset rule
+- [ ] Language model that reads the discussion
 - [x] Weekly public forecasts with a fixed, dated record
 
 ## Open questions
