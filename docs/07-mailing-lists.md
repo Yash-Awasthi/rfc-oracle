@@ -60,3 +60,19 @@ review. The language model now has to improve on 0.1956.
 
 Reproduce with `rfc_oracle.mail`, `rfc_oracle.discussion`, `rfc_oracle.backtest --discussion` and
 `rfc_oracle.compare`.
+
+## Language model design
+
+Written before its result was known.
+
+- **Model:** `distilbert-base-uncased`, distilled from a model released in October 2018.
+- **Input:** the draft's state and up to eight of its latest human messages from the past year, newest
+  first, cut to 384 tokens. Draft names, RFC numbers, and the draft's own group and list names are
+  replaced. The topic is still visible, so a well-known draft might be recognisable.
+- **Training:** one copy per January from 2010 to 2020. Each learns only from outcomes known at its
+  date, predicting the draft's state 6, 12, 18 and 24 months ahead, and scores drafts for the next
+  year.
+- **Use:** its scores become extra features for the six models, on top of the discussion counts.
+- **Judging:** the rule above, on the same eleven dates, against a log loss of 0.1956. The dates from
+  January 2019 are also reported alone, because the pretrained model cannot have read about later
+  outcomes. If the gain appears only before 2019, treat it as a leak.

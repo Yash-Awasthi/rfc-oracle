@@ -50,6 +50,7 @@ def main():
     parser.add_argument("--data", type=Path, default=Path("data/snapshots.parquet"))
     parser.add_argument("--out", type=Path, default=Path("data/backtest"))
     parser.add_argument("--discussion", type=Path, help="add these mailing list features")
+    parser.add_argument("--reader", type=Path, help="add these language model scores")
     args = parser.parse_args()
 
     args.out.mkdir(parents=True, exist_ok=True)
@@ -59,6 +60,13 @@ def main():
         extra = DISCUSSION_FEATURES
         counts = pd.read_parquet(args.discussion)
         data = data.merge(counts, on=["name", "cutoff"], validate="one_to_one")
+    if args.reader:
+        scores = pd.concat(
+            [pd.read_parquet(path) for path in sorted(args.reader.glob("*.parquet"))]
+        )
+        extra = extra + [name for name in scores.columns if name.startswith("reader_")]
+        # Drafts without discussion have no scores and stay blank.
+        data = data.merge(scores, on=["name", "cutoff"], how="left", validate="one_to_one")
     for text in args.origins:
         origin = pd.Timestamp(f"{text}-01", tz="UTC")
         if origin > VALIDATION:
