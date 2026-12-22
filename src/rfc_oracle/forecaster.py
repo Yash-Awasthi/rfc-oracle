@@ -1,0 +1,44 @@
+"""The forecaster used by the command-line tool."""
+
+import numpy as np
+import pandas as pd
+from scipy.special import expit, logit
+
+from rfc_oracle.backtest import candidates
+from rfc_oracle.models import LABEL, STEPS, Encoder, known_by
+from rfc_oracle.snapshots import FEATURES, HORIZON_MONTHS
+
+
+class Forecaster:
+    """The plain average, in log-odds, of the six base models."""
+
+    def fit(self, data, as_of):
+        self.as_of = as_of
+        self.encoder = Encoder().fit(data)
+        x = self.encoder.transform(data)
+        self.models = {}
+        for name, model in candidates().items():
+            self.models[name] = model.fit(x, data, as_of)
+            print(f"fitted {name}", flush=True)
+        recent = data[known_by(data, as_of, HORIZON_MONTHS)]
+        recent = recent[recent["cutoff"] >= recent["cutoff"].max() - pd.DateOffset(months=30)]
+        self.recent_rates = recent.groupby("state")[LABEL].mean().to_dict()
+        return self
+
+    def predict(self, rows):
+        rows = rows.assign(**{f"state_{k}": None for k in range(1, STEPS + 1)})
+        x = self.encoder.transform(rows)
+        each = {name: model.predict(x, rows) for name, model in self.models.items()}
+        odds = [logit(np.clip(p.astype(float), 1e-4, 1 - 1e-4)) for p in each.values()]
+        return expit(np.mean(odds, axis=0)), pd.DataFrame(each)
+
+    def drivers(self, rows):
+        """Push of each feature on the classifier's log-odds, one row per draft."""
+        x = self.encoder.transform(rows)
+        parts = self.models["direct_recent"].model.predict_proba(x, pred_contrib=True)
+        numeric = [name for name in FEATURES if name != "state"]
+        size = len(numeric)
+        table = pd.DataFrame(parts[:, :size], columns=numeric)
+        table["state"] = parts[:, size : size + 4].sum(axis=1)
+        table["title and abstract"] = parts[:, size + 4 : -1].sum(axis=1)
+        return table

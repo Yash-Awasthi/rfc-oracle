@@ -541,6 +541,7 @@ name = "rfc-oracle"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "joblib" },
     { name = "lightgbm" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "python_full_version >= '3.12'" },
@@ -562,6 +563,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "joblib", specifier = ">=1.6.0" },
     { name = "lightgbm", specifier = ">=4.7.0" },
     { name = "numpy", specifier = ">=2.4.6" },
     { name = "pandas", specifier = ">=3.1.2" },

@@ -114,14 +114,21 @@ def stage_name(description):
 
 
 class History:
-    """Event history of every draft. With `until`, later events are discarded on load."""
+    """Event history of every draft. With `until`, later events are discarded on load.
 
-    def __init__(self, raw, until=None):
+    `extra` maps table names to further rows, such as events newer than the download.
+    """
+
+    def __init__(self, raw, until=None, extra=None):
+        def read(table):
+            rows = {row["id"]: row for row in (extra or {}).get(table, ())}
+            return [r for r in read_table(raw, table) if r["id"] not in rows] + list(rows.values())
+
         def known(when):
             return until is None or when <= until
 
         first_seen = {}
-        for row in read_table(raw, "new_revision"):
+        for row in read("new_revision"):
             key, when = (doc_name(row["doc"]), row["rev"]), parse_time(row["time"])
             if key[0].startswith("draft-") and known(when):
                 first_seen[key] = min(when, first_seen.get(key, when))
@@ -133,7 +140,7 @@ class History:
 
         # Stage 0 means not under active IESG review.
         self.iesg, self.wg_stages = defaultdict(list), defaultdict(list)
-        for row in read_table(raw, "changed_state"):
+        for row in read("changed_state"):
             name, when = doc_name(row["doc"]), parse_time(row["time"])
             kind, stage = row["state_type"] or "", stage_name(row["desc"])
             if not known(when):
@@ -146,31 +153,29 @@ class History:
             for events in index.values():
                 events.sort()
 
-        rfc_time = {
-            doc_name(r["doc"]): parse_time(r["time"]) for r in read_table(raw, "published_rfc")
-        }
+        rfc_time = {doc_name(r["doc"]): parse_time(r["time"]) for r in read("published_rfc")}
         self.published = {}
-        for row in read_table(raw, "became_rfc"):
+        for row in read("became_rfc"):
             name, when = doc_name(row["source"]), rfc_time.get(doc_name(row["target"]))
             if when and known(when):
                 self.published[name] = min(when, self.published.get(name, when))
 
         # Links carry no date, so each is taken as known once both drafts exist.
         self.replaced_by, self.replaced = defaultdict(list), defaultdict(list)
-        for row in read_table(raw, "replaces"):
+        for row in read("replaces"):
             new, old = doc_name(row["source"]), doc_name(row["target"])
             if new != old and new in self.revisions and old in self.revisions:
                 when = max(self.revisions[new][0], self.revisions[old][0])
                 self.replaced_by[old].append((when, new))
                 self.replaced[new].append((when, old))
 
-        self._load_first_versions(raw)
+        self._load_first_versions(read)
         self._index_groups()
         self._described = {}
 
-    def _load_first_versions(self, raw):
+    def _load_first_versions(self, read):
         versions, names = {}, {}
-        for row in read_table(raw, "first_version"):
+        for row in read("first_version"):
             names[f"/{row['id']}/"] = row["name"]
             key = (row["time"], row["id"])
             times = self.revisions.get(row["name"])
@@ -182,12 +187,12 @@ class History:
 
         chosen = {f"/{row['id']}/" for row in self.first_version.values()}
         self.authors = defaultdict(set)
-        for row in read_table(raw, "first_authors"):
+        for row in read("first_authors"):
             key = "/" + row["document"].rstrip("/").rsplit("/", 1)[-1] + "/"
             if key in chosen:
                 self.authors[names[key]].add(row["person"])
         # Older drafts fall back to today's author list, used for track records only.
-        for row in read_table(raw, "authors"):
+        for row in read("authors"):
             name = doc_name(row["document"])
             if name in self.revisions and self.revisions[name][0] < FIRST_VERSIONS_FROM:
                 self.authors[name].add(row["person"])

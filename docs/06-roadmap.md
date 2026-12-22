@@ -14,8 +14,15 @@
 - [x] Automated tests
 - [x] Working group stage features
 - [x] Final test run and evaluation report
-- [ ] Command-line tool: `rfc-oracle <draft-name>`, with a batch mode
-- [ ] Model card
+- [x] Command-line tool: `rfc-oracle <draft-name>`, with a batch mode
+- [x] Model card
+
+Version 2, to be judged on new data because the 2022 to 2024 test has been used:
+
+- [ ] Correct the forecasts that run high
+- [ ] Use Independent Submission, IRTF and IAB stream states
+- [ ] Mailing list discussion as a signal
+- [ ] Weekly public forecasts with a fixed, dated record
 
 ## Open questions
 
