@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rfc-oracle: which Internet-Drafts will become RFCs?</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; --soft: #888; --bar: #2a7de1; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { margin-bottom: 0; }
+  .soft { color: var(--soft); }
+  form { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1.5rem 0 .5rem; }
+  input, select { font: inherit; padding: .4rem .6rem; }
+  input { flex: 1 1 16rem; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--line); }
+  td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
+  meter { width: 6rem; }
+</style>
+</head>
+<body>
+<h1>rfc-oracle</h1>
+<p>The chance that each live Internet-Draft becomes an RFC within 24 months. Forecasts are published
+weekly and never rewritten, so anyone can check them later.</p>
+<p class="soft" id="status">Loading…</p>
+
+<form onsubmit="return false">
+  <input id="search" type="search" placeholder="Search draft names" aria-label="Search draft names">
+  <select id="state" aria-label="State">
+    <option value="">All states</option>
+    <option value="individual">Individual</option>
+    <option value="adopted">Adopted</option>
+    <option value="iesg">IESG review</option>
+    <option value="dormant">Dormant</option>
+  </select>
+</form>
+<p class="soft" id="count"></p>
+<div class="scroll"><table>
+  <thead><tr><th>Draft</th><th>State</th><th class="number">Chance</th><th></th></tr></thead>
+  <tbody id="drafts"></tbody>
+</table></div>
+
+<h2>Track record</h2>
+<p>Each row is one published file. Results are final 24 months after the date, so early counts are
+expected to be well below the forecast.</p>
+<div class="scroll"><table>
+  <thead><tr><th>Published</th><th class="number">Drafts</th><th class="number">RFCs expected</th>
+  <th class="number">RFCs so far</th><th>Final on</th><th class="number">Brier score</th></tr></thead>
+  <tbody id="record"></tbody>
+</table></div>
+
+<h2>Limits</h2>
+<p>In testing, forecasts ran somewhat high. Drafts on the Independent Submission, IRTF and IAB routes
+are probably rated too low. These are statistical estimates, not judgements of quality.
+<a href="https://github.com/Yash-Awasthi/rfc-oracle">Code, method and model card</a>.</p>
+
+<script>
+const SHOWN = 200;
+const $ = id => document.getElementById(id);
+let drafts = [];
+
+function cell(row, content, className) {
+  const td = row.insertCell();
+  if (className) td.className = className;
+  td.append(content);
+}
+
+function show() {
+  const words = $("search").value.trim().toLowerCase();
+  const state = $("state").value;
+  const found = drafts.filter(d => d.name.includes(words) && (!state || d.state === state));
+  $("count").textContent = found.length > SHOWN
+    ? `Showing the top ${SHOWN} of ${found.length} drafts` : `${found.length} drafts`;
+  $("drafts").replaceChildren();
+  for (const d of found.slice(0, SHOWN)) {
+    const row = $("drafts").insertRow();
+    const link = document.createElement("a");
+    link.href = "https://datatracker.ietf.org/doc/" + encodeURIComponent(d.name) + "/";
+    link.textContent = d.name;
+    const meter = document.createElement("meter");
+    meter.value = d.forecast;
+    meter.setAttribute("aria-hidden", "true");
+    cell(row, link);
+    cell(row, d.state === "iesg" ? "IESG review" : d.state);
+    cell(row, d.forecast < 0.01 ? "<1%" : Math.round(d.forecast * 100) + "%", "number");
+    cell(row, meter);
+  }
+}
+
+async function load() {
+  const get = async path => {
+    const response = await fetch(path, { cache: "no-cache" });
+    if (!response.ok) throw new Error(`${path}: ${response.status}`);
+    return response;
+  };
+  const summary = await (await get("summary.json")).json();
+  const text = await (await get("forecasts/" + summary.latest)).text();
+  drafts = text.trim().split("\n").slice(1).map(line => {
+    const [name, state, forecast] = line.split(",");
+    return { name, state, forecast: Number(forecast) };
+  });
+  $("status").textContent = `Latest forecasts: ${summary.latest.replace(".csv", "")}`;
+  for (const r of summary.record.toReversed()) {
+    const row = $("record").insertRow();
+    const link = document.createElement("a");
+    link.href = `forecasts/${r.date}.csv`;
+    link.textContent = r.date;
+    cell(row, link);
+    for (const value of [r.drafts, r.expected_rfcs, r.rfcs_so_far]) cell(row, String(value), "number");
+    cell(row, r.due);
+    cell(row, r.final ? String(r.brier) : "pending", "number");
+  }
+  show();
+}
+
+$("search").addEventListener("input", show);
+$("state").addEventListener("change", show);
+load().catch(error => { $("status").textContent = "Could not load the forecasts: " + error.message; });
+</script>
+</body>
+</html>

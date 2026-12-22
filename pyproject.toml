@@ -7,6 +7,8 @@ name = "rfc-oracle"
 version = "0.1.0"
 description = "Forecast which Internet-Drafts become RFCs, and when"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "joblib>=1.6.0",

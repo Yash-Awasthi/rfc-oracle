@@ -1,0 +1,55 @@
+name: Weekly forecasts
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+concurrency: weekly
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+env:
+  RELEASE: model-v1
+  RFC_ORACLE_RAW: data/raw
+  RFC_ORACLE_MODEL: models/forecaster.joblib
+  RFC_ORACLE_SITE: site
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Fetch the frozen model and base data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$RELEASE" --pattern forecaster.joblib --dir models
+          gh release download "$RELEASE" --pattern raw.tar.gz --dir data
+          tar -xzf data/raw.tar.gz -C data
+          gh release download "$RELEASE" --pattern SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - run: uv sync --frozen --no-dev
+      - run: uv run --no-sync python -m rfc_oracle.publish
+      - name: Record the forecasts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site
+          git commit -m "Publish forecasts for $(date -u +%F)"
+          git pull --rebase
+          git push
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,8 +1,9 @@
 # rfc-oracle
 
-Most Internet-Drafts never become RFCs. This project forecasts which ones will within 24
-months, including
-expired drafts that come back.
+Most Internet-Drafts never become RFCs. This project forecasts which ones will within
+24 months, including expired drafts that come back.
+
+**[Browse this week's forecasts](https://yash-awasthi.github.io/rfc-oracle/)** for every live draft.
 
 On drafts from 2022 to 2024 that it had never seen, it ranked future RFCs far better than the usual
 rule of thumb (a `draft-ietf-` name and at least three revisions). PR-AUC, higher is better:
@@ -48,6 +49,14 @@ To reproduce the evaluation:
     uv run python -m rfc_oracle.final_test
     uv run pytest
 
+## Weekly forecasts
+
+A scheduled job forecasts every live draft each Monday with the same frozen model. Dated files go in
+`site/forecasts`, are never rewritten, and are scored on the site as outcomes arrive. The model and
+its base data are in the `model-v1` release.
+
+Paths can be set with `RFC_ORACLE_RAW`, `RFC_ORACLE_MODEL` and `RFC_ORACLE_SITE`.
+
 ## Documents
 
 - [docs/explained.md](docs/explained.md): the whole project in plain language
@@ -58,3 +67,7 @@ To reproduce the evaluation:
 - [docs/05-evaluation.md](docs/05-evaluation.md): splits, baselines, metrics and the pass criteria
 - [docs/06-roadmap.md](docs/06-roadmap.md): what is done and what comes next
 - [docs/model-card.md](docs/model-card.md): performance, limits and suitable use
+
+## Licence
+
+MIT. The data comes from the IETF Datatracker.

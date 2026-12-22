@@ -22,7 +22,7 @@ Version 2, to be judged on new data because the 2022 to 2024 test has been used:
 - [ ] Correct the forecasts that run high
 - [ ] Use Independent Submission, IRTF and IAB stream states
 - [ ] Mailing list discussion as a signal
-- [ ] Weekly public forecasts with a fixed, dated record
+- [x] Weekly public forecasts with a fixed, dated record
 
 ## Open questions
 

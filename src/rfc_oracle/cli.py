@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -164,8 +165,14 @@ def main():
     parser.add_argument("drafts", nargs="*", help="draft names, such as draft-ietf-quic-multipath")
     parser.add_argument("--file", type=Path, help="text file with one draft name per line")
     parser.add_argument("--json", action="store_true", help="print JSON")
-    parser.add_argument("--raw", type=Path, default=Path("data/raw"))
-    parser.add_argument("--model", type=Path, default=Path("models/forecaster.joblib"))
+    parser.add_argument(
+        "--raw", type=Path, default=Path(os.environ.get("RFC_ORACLE_RAW", "data/raw"))
+    )
+    parser.add_argument(
+        "--model",
+        type=Path,
+        default=Path(os.environ.get("RFC_ORACLE_MODEL", "models/forecaster.joblib")),
+    )
     args = parser.parse_args()
 
     names = args.drafts + (args.file.read_text(encoding="utf-8").split() if args.file else [])
