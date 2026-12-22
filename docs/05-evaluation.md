@@ -23,8 +23,8 @@ follows. The test set is used once, after all choices are fixed.
 
 ## Metrics
 
-PR-AUC, Brier score, log loss, calibration curve, precision in the top decile, and concordance for
-time to RFC. Confidence intervals resample whole lineages, since one draft appears at many cutoffs.
+PR-AUC, Brier score, log loss, calibration table and precision in the top decile. Concordance for time
+to RFC was planned but dropped before the test, because no median time is forecast yet. Confidence intervals resample whole lineages, since one draft appears at many cutoffs.
 
 Report every metric separately for individual, adopted, IESG review and dormant drafts. Late-stage
 drafts are easy to predict and would inflate a combined score.
@@ -98,3 +98,30 @@ dates; log loss is over all 37,108 forecasts. The test cutoffs have still not be
   (log loss 0.609 against 0.597), so it is not used. Forecasts for adopted drafts are still too high:
   40% on average, against 33% published.
 - These dates were used to choose the design, so expect somewhat lower scores on the test set.
+
+## Working group stage features
+
+They were to stay if overall backtest log loss fell below 0.1998. It fell to 0.1990, so they stay.
+The 95% interval for the change is -0.0019 to +0.0001, so the overall gain is not certain.
+
+| Group | Log loss before | After | 95% interval for the change |
+|---|---|---|---|
+| Individual | 0.1609 | 0.1602 | -0.0013 to 0.0000 |
+| Adopted | 0.5975 | 0.5884 | -0.0144 to -0.0035 |
+| IESG review | 0.4787 | 0.4942 | +0.0095 to +0.0211 |
+| Dormant | 0.0440 | 0.0434 | -0.0009 to -0.0003 |
+
+They help adopted drafts and hurt drafts in IESG review. Overconfidence on adopted drafts is not
+fixed: in January 2020 the average forecast was 36% and 23% were published.
+
+## Frozen design for the final test
+
+Written before the test was run.
+
+- Forecast: plain average, in log-odds, of the six base models, with the current features.
+- All models are fitted once, on outcomes known by 2022-01-01, and applied to the six cutoffs from
+  January 2022 to July 2024.
+- Pass: the average beats the rule of thumb on PR-AUC for individual drafts and for adopted drafts,
+  with 95% intervals that exclude zero, resampling whole lineages.
+- Expected weakness: forecasts for adopted drafts will probably be too high.
+- Nothing is changed in response to the result. Any later version is judged on new data.

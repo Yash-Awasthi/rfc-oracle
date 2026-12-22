@@ -12,7 +12,7 @@
 - [x] Backtests and combination
 - [ ] Reduce overconfidence on adopted drafts
 - [x] Automated tests
-- [ ] Decide whether working group stage features stay
+- [x] Working group stage features
 - [ ] Final test run and evaluation report
 - [ ] Command-line tool: `rfc-oracle <draft-name>`, with a batch mode
 - [ ] Model card

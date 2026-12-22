@@ -18,8 +18,7 @@ Drafts already replaced at the cutoff, or silent for more than two years, are le
 
 The stage comes from dated IESG state changes, which are consistent from 2002. Working group
 stages are dated too, but were recorded in useful numbers only from about 2013, so they are blank for
-earlier cutoffs. They are on trial: they stay only if overall log loss in the backtest falls below
-0.1998.
+earlier cutoffs. They passed their trial: see the evaluation.
 
 ## Dormancy
 

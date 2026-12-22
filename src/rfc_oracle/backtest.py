@@ -25,9 +25,10 @@ def candidates():
     }
 
 
-def forecast(data, origin, models):
+def forecast(data, origin, models, dates=None):
+    """Fit on outcomes known at `origin`, then forecast the drafts alive on `dates`."""
     history = data[data["cutoff"] < origin].reset_index(drop=True)
-    rows = data[data["cutoff"] == origin].reset_index(drop=True)
+    rows = data[data["cutoff"].isin([origin] if dates is None else dates)].reset_index(drop=True)
     encoder = Encoder().fit(history)
     x_history, x_rows = encoder.transform(history), encoder.transform(rows)
 
