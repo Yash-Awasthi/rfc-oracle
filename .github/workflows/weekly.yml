@@ -53,6 +53,12 @@ jobs:
           git diff --cached --quiet || git commit -m "Publish forecasts for $(date -u +%F)"
           git pull --rebase
           git push
+      - name: Restore the mail index from the last run
+        uses: actions/cache/restore@v4
+        with:
+          path: data/mail/index
+          key: mail-index-${{ github.run_id }}
+          restore-keys: mail-index-
       # Version 1 is already recorded, so a problem here cannot hold it back.
       - name: Publish versions 2 and 3 beside it
         id: v2
@@ -68,7 +74,8 @@ jobs:
           mkdir -p models data/mail
           mv v2/forecaster_v2.joblib models/
           tar -xzf v2/reader.tar.gz -C models
-          tar -xzf v2/mail-index.tar.gz -C data/mail
+          # The released index is the starting point when no newer one was kept.
+          [ -f data/mail/index/lists.json ] || tar -xzf v2/mail-index.tar.gz -C data/mail
           gh release download "$RELEASE_V3" --dir v3
           (cd v3 && sha256sum --check SHA256SUMS)
           mv v3/forecaster_v3.joblib models/
@@ -80,6 +87,12 @@ jobs:
           git pull --rebase
           git push
           exit $failed
+      - name: Keep the mail index for the next run
+        if: always() && hashFiles('data/mail/index/lists.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/mail/index
+          key: mail-index-${{ github.run_id }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -45,7 +45,19 @@ drafts are published.
 The command uses version 1. Give several names, or `--file names.txt`, for a batch. `--json` prints
 JSON.
 
-## Setup
+## Try it
+
+With the [GitHub CLI](https://cli.github.com/) and [uv](https://docs.astral.sh/uv/):
+
+    uv sync
+    gh release download model-v1 --pattern forecaster.joblib --dir models
+    gh release download model-v1 --pattern raw.tar.gz --dir data
+    tar -xzf data/raw.tar.gz -C data
+    uv run rfc-oracle draft-ietf-dkim-dkim2-spec
+
+The model file is a Python pickle, which can run code when loaded. Only load files you trust.
+
+## Build it from scratch
 
     uv sync
     uv run python -m rfc_oracle.download

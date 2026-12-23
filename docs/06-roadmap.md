@@ -10,20 +10,20 @@
 - [x] Competing-risks model
 - [x] Revivable multi-state model, boosted and neural
 - [x] Backtests and combination
-- [ ] Reduce overconfidence on adopted drafts
+- [x] Reduce overconfidence on adopted drafts, in version 3, on past dates only
 - [x] Automated tests
 - [x] Working group stage features
 - [x] Final test run and evaluation report
 - [x] Command-line tool: `rfc-oracle <draft-name>`, with a batch mode
 - [x] Model card
 
-Version 2, to be judged on new data because the 2022 to 2024 test has been used:
+Versions 2 and 3, to be judged on new data because the 2022 to 2024 test has been used:
 
 - [x] Correct the forecasts that run high, judged on past dates
 - [x] Use Independent Submission, IRTF and IAB stream states
 - [x] Mailing list discussion counts, which passed their preset rule
 - [x] Language model that reads the discussion, which passed by a small margin
-- [x] Publish version 2 beside version 1 every week
+- [x] Publish versions 2 and 3 beside version 1 every week
 - [x] Weekly public forecasts with a fixed, dated record
 
 ## Open questions

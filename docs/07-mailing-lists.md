@@ -105,8 +105,9 @@ choose the design, so the fair comparison with version 1 is the weekly public re
 Version 2 was fitted on outcomes known by 22 December 2026 and then frozen. Each week, after version 1
 is published, a second step forecasts the same drafts as of the same moment:
 
-1. It continues a compact index of the archive, reading only messages that arrived since the index
-   was built. The index says which message concerns which draft, when, and in which thread. It has no
+1. It continues a compact index of the archive, reading only messages that arrived since the last
+   run. The updated index is kept in the job's cache; if that is lost, it starts again from the
+   released one. The index says which message concerns which draft, when, and in which thread. It has no
    subjects, text or addresses. Senders are hashed with a secret key. The index is pseudonymous,
    not anonymous: it names each message's list and number, so the sender can be looked up in the
    public archive.

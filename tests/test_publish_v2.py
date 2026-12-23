@@ -120,3 +120,20 @@ def test_shift_moves_the_forecast_and_older_models_have_none(shift):
         forecaster.shift = shift
     chance, _ = forecaster.predict(pd.DataFrame({"name": ["draft-x-y"]}))
     assert chance[0] == pytest.approx(expit(shift or 0.0))
+
+
+def test_the_updated_index_is_kept_for_the_next_run(tmp_path, monkeypatch):
+    saved = []
+    index = SimpleNamespace(save=saved.append, messages=list)
+    site = tmp_path / "site"
+    (site / "forecasts").mkdir(parents=True)
+    (site / "forecasts" / "a.csv").write_text("name\ndraft-x-y\n")
+    summary = {"generated": "2015-07-01T00:00:00Z", "latest": "a.csv"}
+    (site / "summary.json").write_text(json.dumps(summary))
+    monkeypatch.setattr(publish_v2, "MailIndex", SimpleNamespace(load=lambda *_: index))
+    for name in ("sender_key", "update", "History", "Reader", "describer", "publish_each"):
+        monkeypatch.setattr(publish_v2, name, lambda *_: None)
+    argv = ["publish_v2", "--site", str(site), "--index", str(tmp_path / "index")]
+    monkeypatch.setattr("sys.argv", argv)
+    publish_v2.main()
+    assert saved == [tmp_path / "index"]

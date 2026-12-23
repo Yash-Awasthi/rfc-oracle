@@ -147,6 +147,8 @@ def main():
         return
     index = MailIndex.load(args.index, sender_key())
     update(index)
+    # Kept for the next run, which would otherwise read the same messages again.
+    index.save(args.index)
     messages = by_draft(index.messages())
     describe = describer(messages, History(args.raw), Reader(args.reader), now)
     names = set(pd.read_csv(args.site / "forecasts" / first["latest"])["name"])
