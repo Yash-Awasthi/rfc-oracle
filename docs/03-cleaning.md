@@ -28,8 +28,8 @@ Recorded expiry events are not used, as features or as labels.
 ## Leakage rule
 
 A feature may use only events dated before the cutoff. A field that holds today's value is rebuilt
-from history or left out. Titles and abstracts come from the current record, so text features stay
-out of the main model until historical text is available, or are reported as a separate ablation.
+from history or left out. Titles and abstracts are taken from the stored first version, for drafts
+first submitted from April 2012.
 
 ## Features
 

@@ -8,8 +8,9 @@ when, and which dead ones come back.
 - Protocol engineers deciding whether to build against a draft now or wait.
 - Area directors, working group chairs and sponsoring companies deciding where to spend effort.
 
-For a given draft the tool returns the probability of becoming an RFC within 24 months, the median
-time to publication, the risk of going dormant, and the main factors behind the forecast.
+For a given draft the tool returns the probability of becoming an RFC within 24 months and the main
+factors behind it. A median time to publication and a risk of going dormant were planned and are not
+produced.
 
 ## Related work
 

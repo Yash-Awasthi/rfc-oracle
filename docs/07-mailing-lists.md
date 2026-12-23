@@ -107,8 +107,9 @@ is published, a second step forecasts the same drafts as of the same moment:
 
 1. It continues a compact index of the archive, reading only messages that arrived since the index
    was built. The index says which message concerns which draft, when, and in which thread. It has no
-   subjects, text or addresses. Senders are hashed with a secret key, so the hashes cannot be
-   reversed by hashing known addresses.
+   subjects, text or addresses. Senders are hashed with a secret key. The index is pseudonymous,
+   not anonymous: it names each message's list and number, so the sender can be looked up in the
+   public archive.
 2. It fetches the recent messages about live drafts, scores them, and discards the text.
 3. It writes `site/forecasts_v2`, never touching version 1's files. If more than 2% of the messages
    cannot be read, or the two versions cover different drafts, it publishes nothing that week.

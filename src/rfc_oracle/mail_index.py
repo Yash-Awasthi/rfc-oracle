@@ -1,7 +1,8 @@
 """A compact index of which messages discuss which draft, kept up to date from the archive.
 
 The index holds no subjects, text or addresses. Message ids are hashed, and senders are hashed with a
-secret key from RFC_ORACLE_SENDER_KEY, so that the index can be published without naming anyone.
+secret key from RFC_ORACLE_SENDER_KEY. That is pseudonymous only: the list and message number lead
+back to the message in the public archive.
 """
 
 import argparse

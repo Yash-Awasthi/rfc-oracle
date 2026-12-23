@@ -23,7 +23,7 @@ ahead, given the current state and features. Every observed six-month step is a 
 ## Forecasting
 
 Each step has its own transition probabilities, conditional on features at the cutoff. Sum over all
-state paths for four steps to get the 24-month probability, and go further for the median time. If the chance of publication never reaches one half, report that no median exists.
+state paths for four steps to get the 24-month probability.
 
 No future feature values have to be guessed. Drafts followed for only part of the 24 months still
 contribute the steps that were observed.
