@@ -60,6 +60,10 @@ slightly better on past dates (log loss 0.1943 against 0.1990). Its forecasts fo
 in `site/forecasts_v2`, and the public record will show whether the gain is real. Its files are in the
 `model-v2` release. See [docs/07-mailing-lists.md](docs/07-mailing-lists.md).
 
+Version 3 also uses the Independent Submission, IRTF and IAB stream states, and corrects forecasts for
+recent publication rates (log loss 0.1847 on past dates). Its forecasts are in `site/forecasts_v3` and
+its model in the `model-v3` release. See [docs/08-version-3.md](docs/08-version-3.md).
+
 Paths can be set with `RFC_ORACLE_RAW`, `RFC_ORACLE_MODEL` and `RFC_ORACLE_SITE`, and for
 version 2 `RFC_ORACLE_MODEL_V2`, `RFC_ORACLE_READER_DIR` and `RFC_ORACLE_MAIL_INDEX`.
 

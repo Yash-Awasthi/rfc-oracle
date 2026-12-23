@@ -19,8 +19,8 @@
 
 Version 2, to be judged on new data because the 2022 to 2024 test has been used:
 
-- [ ] Correct the forecasts that run high
-- [ ] Use Independent Submission, IRTF and IAB stream states
+- [x] Correct the forecasts that run high, judged on past dates
+- [x] Use Independent Submission, IRTF and IAB stream states
 - [x] Mailing list discussion counts, which passed their preset rule
 - [x] Language model that reads the discussion, which passed by a small margin
 - [x] Publish version 2 beside version 1 every week

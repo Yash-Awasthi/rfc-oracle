@@ -54,6 +54,10 @@ standard model with expiry as the end cannot represent.
 are discussing a draft, and what a small language model makes of what they say. Counting helped more
 than reading. It is published next to version 1, so real outcomes can show which is better.
 
+**Version 3.** Some drafts are published by routes outside the usual working groups, and the earlier
+versions could not see those. Version 3 can. It also lowers its forecasts a little, because a smaller
+share of drafts has been published lately.
+
 **Average.** The final forecast averages six models. They make different mistakes, so the average
 had the lowest overall error, although the plain classifier came very close.
 

@@ -12,7 +12,7 @@ import pandas as pd
 from rfc_oracle.baselines import VALIDATION, add_rules, rate_by
 from rfc_oracle.discussion import DISCUSSION_FEATURES
 from rfc_oracle.models import DirectModel, Encoder, NeuralPathModel, PathModel, known_by
-from rfc_oracle.snapshots import HORIZON_MONTHS
+from rfc_oracle.snapshots import HORIZON_MONTHS, STREAM_FEATURES
 
 
 def candidates():
@@ -65,11 +65,14 @@ def main():
     parser.add_argument("--out", type=Path, default=Path("data/backtest"))
     parser.add_argument("--discussion", type=Path, help="add these mailing list features")
     parser.add_argument("--reader", type=Path, help="add these language model scores")
+    parser.add_argument("--streams", action="store_true", help="add the other streams' states")
     args = parser.parse_args()
 
     args.out.mkdir(parents=True, exist_ok=True)
     data = add_rules(pd.read_parquet(args.data, filters=[("cutoff", "<=", VALIDATION)]))
     data, extra = add_mail(data, args.discussion, args.reader)
+    if args.streams:
+        extra = extra + STREAM_FEATURES
     for text in args.origins:
         origin = pd.Timestamp(f"{text}-01", tz="UTC")
         if origin > VALIDATION:

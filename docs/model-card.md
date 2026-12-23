@@ -40,11 +40,18 @@ version 1.
 Its language model sees messages with draft, group and sender names removed, but the topic can still
 give a draft away. It reads only discussion on group lists, so drafts discussed elsewhere look silent.
 
+## Version 3
+
+Version 3 adds the state of a draft on the Independent Submission, IRTF or IAB stream to version 2,
+and shifts every forecast down by a fixed amount taken from recent publication rates. On the same past
+dates its log loss was 0.1847. Those dates have now been used to choose two designs, so the public
+record is the only fair comparison. See [08-version-3.md](08-version-3.md).
+
 ## Limits
 
 - **Forecasts run high.** Fewer drafts are published now than in the training years. In the test,
   adopted drafts were given 30% on average and 23% were published.
-- **It does not see the Independent Submission, IRTF or IAB publication process.** Drafts far along
+- **Versions 1 and 2 do not see the Independent Submission, IRTF or IAB publication process.** Drafts far along
   those routes, outside the IESG, are probably rated too low.
 - It covers drafts revised within the last two years. It refuses published, replaced and older ones.
 - Version 1 does not read the draft or the mailing lists, only the title and abstract as first submitted.

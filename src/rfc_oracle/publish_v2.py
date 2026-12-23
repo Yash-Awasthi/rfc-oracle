@@ -1,4 +1,4 @@
-"""Publish version 2 beside version 1: the same drafts and moment, plus mailing list discussion.
+"""Publish versions 2 and 3 beside version 1: the same drafts and moment, plus mailing list discussion.
 
 Run after `rfc_oracle.publish`. Message text is fetched for scoring and never written to disk.
 """
@@ -93,6 +93,25 @@ def describer(messages, history, reader, now, fetch=fetch_all):
     return describe
 
 
+def publish_each(models, raw, site, now, names, describe):
+    """Publish each version in order, describing the drafts once."""
+    described = []
+
+    def describe_same(frame):
+        if set(frame["name"]) != names:
+            raise RuntimeError("version 1 covers different drafts, so they cannot be compared")
+        # Reading the discussion takes minutes, and every version needs the same columns.
+        if not described:
+            described.append(describe(frame))
+        return described[0]
+
+    # Version 2 goes first, so a problem with version 3 leaves it in place.
+    for version, model in models.items():
+        table = publish(raw, model, site, now, version, describe_same)
+        print(version)
+        print(table.groupby("state")["forecast"].agg(["size", "mean"]).round(3).to_string())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     env = os.environ.get
@@ -109,11 +128,21 @@ def main():
         "--index", type=Path, default=Path(env("RFC_ORACLE_MAIL_INDEX", "data/mail/index"))
     )
     parser.add_argument("--site", type=Path, default=Path(env("RFC_ORACLE_SITE", "site")))
+    parser.add_argument(
+        "--model-v3",
+        type=Path,
+        default=Path(env("RFC_ORACLE_MODEL_V3", "models/forecaster_v3.joblib")),
+    )
     args = parser.parse_args()
 
     first = json.loads((args.site / "summary.json").read_text(encoding="utf-8"))
     now = datetime.fromisoformat(first["generated"])
-    if (args.site / f"forecasts{VERSION}" / first["latest"]).exists():
+    models = {
+        version: model
+        for version, model in ((VERSION, args.model), ("_v3", args.model_v3))
+        if not (args.site / f"forecasts{version}" / first["latest"]).exists()
+    }
+    if not models:
         print("already published")
         return
     index = MailIndex.load(args.index, sender_key())
@@ -121,14 +150,7 @@ def main():
     messages = by_draft(index.messages())
     describe = describer(messages, History(args.raw), Reader(args.reader), now)
     names = set(pd.read_csv(args.site / "forecasts" / first["latest"])["name"])
-
-    def describe_same(frame):
-        if set(frame["name"]) != names:
-            raise RuntimeError("version 1 covers different drafts, so the two cannot be compared")
-        return describe(frame)
-
-    table = publish(args.raw, args.model, args.site, now, VERSION, describe_same)
-    print(table.groupby("state")["forecast"].agg(["size", "mean"]).round(3).to_string())
+    publish_each(models, args.raw, args.site, now, names, describe)
 
 
 if __name__ == "__main__":

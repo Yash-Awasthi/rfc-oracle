@@ -52,6 +52,43 @@ WG_STAGE = {
     "Waiting for Implementation": -1,
     "Dead WG Document": -2,
 }
+# The other publication streams, recorded from 2013. Stages are comparable only within one stream.
+STREAMS = {"draft-stream-ise": 1, "draft-stream-irtf": 2, "draft-stream-iab": 3}
+STREAM_STAGE = {
+    1: {
+        "Submission Received": 1,
+        "Finding Reviewers": 2,
+        "In ISE Review": 3,
+        "Response to Review Needed": 3,
+        "In IESG Review": 4,
+        "Sent to the RFC Editor": 5,
+        "No Longer In Independent Submission Stream": -1,
+    },
+    2: {
+        "Candidate RG Document": 1,
+        "Active RG Document": 2,
+        "In RG Last Call": 3,
+        "Waiting for Document Shepherd": 3,
+        "Waiting for IRTF Chair": 3,
+        "Awaiting IRSG Reviews": 4,
+        "IRSG Review": 4,
+        "In IRSG Poll": 4,
+        "In IESG Review": 5,
+        "Sent to the RFC Editor": 6,
+        "Parked RG Document": -1,
+        "Dead IRTF Document": -2,
+    },
+    3: {
+        "Candidate IAB Document": 1,
+        "Active IAB Document": 2,
+        "IAB Review": 3,
+        "Community Review": 3,
+        "Approved by IAB, To Be Sent to RFC Editor": 4,
+        "Sent to the RFC Editor": 5,
+        "Dead IAB Document": -2,
+    },
+}
+STREAM_FEATURES = ["stream_kind", "stream_stage", "days_in_stream_stage"]
 STATE_RANK = {"dormant": 0, "individual": 1, "adopted": 2, "iesg": 3, "rfc": 4}
 FEATURES = [
     "state",
@@ -140,6 +177,7 @@ class History:
 
         # Stage 0 means not under active IESG review.
         self.iesg, self.wg_stages = defaultdict(list), defaultdict(list)
+        self.streams = defaultdict(list)
         for row in read("changed_state"):
             name, when = doc_name(row["doc"]), parse_time(row["time"])
             kind, stage = row["state_type"] or "", stage_name(row["desc"])
@@ -149,7 +187,12 @@ class History:
                 self.iesg[name].append((when, row["id"], IESG_STAGE.get(stage, 0)))
             elif kind.endswith("/draft-stream-ietf/") and stage in WG_STAGE:
                 self.wg_stages[name].append((when, row["id"], WG_STAGE[stage]))
-        for index in (self.iesg, self.wg_stages):
+            else:
+                stream = STREAMS.get(kind.rstrip("/").rsplit("/", 1)[-1])
+                if stream and stage in STREAM_STAGE[stream]:
+                    event = (when, row["id"], stream, STREAM_STAGE[stream][stage])
+                    self.streams[name].append(event)
+        for index in (self.iesg, self.wg_stages, self.streams):
             for events in index.values():
                 events.sort()
 
@@ -237,7 +280,11 @@ class History:
         wg_rfcs = self.wg_rfcs.get(group, ())
         first = self.first_version.get(name)
         stages = [event for event in self.wg_stages.get(name, ()) if event[0] <= when]
+        moves = [event for event in self.streams.get(name, ()) if event[0] <= when]
         return {
+            "stream_kind": moves[-1][2] if moves else None,
+            "stream_stage": moves[-1][3] if moves else None,
+            "days_in_stream_stage": (when - moves[-1][0]).days if moves else None,
             "wg_stage": stages[-1][2] if stages else None,
             "wg_stage_max": max((event[2] for event in stages), default=None),
             "days_in_wg_stage": (when - stages[-1][0]).days if stages else None,

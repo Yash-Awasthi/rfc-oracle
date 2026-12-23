@@ -4,8 +4,9 @@ from datetime import timedelta
 
 import pandas as pd
 import pytest
-from conftest import day, revision
+from conftest import day, revision, state_change
 
+from rfc_oracle.download import read_table
 from rfc_oracle.revivals import dormant_spells
 from rfc_oracle.snapshots import History, add_months, build, check_leakage
 
@@ -95,3 +96,21 @@ def test_dormant_spells():
 def test_add_months_crosses_years():
     assert add_months(day("2020-07-01"), 6) == day("2021-01-01")
     assert add_months(day("2020-07-01"), 24) == day("2022-07-01")
+
+
+def test_stream_states_are_read_only_up_to_the_cutoff(raw):
+    events = [
+        state_change(60, "draft-bob-lost", "draft-stream-ise", "Submission Received", "2015-04-01"),
+        state_change(61, "draft-bob-lost", "draft-stream-ise", "In ISE Review", "2015-05-01"),
+    ]
+    history = History(raw, extra={"changed_state": [*history_rows(raw), *events]})
+    before = history.context("draft-bob-lost", day("2015-03-01"))
+    between = history.context("draft-bob-lost", day("2015-04-11"))
+    after = history.context("draft-bob-lost", day("2015-06-01"))
+    assert before["stream_kind"] is None
+    assert (between["stream_stage"], between["days_in_stream_stage"]) == (1, 10)
+    assert (after["stream_kind"], after["stream_stage"]) == (1, 3)
+
+
+def history_rows(raw):
+    return read_table(raw, "changed_state")

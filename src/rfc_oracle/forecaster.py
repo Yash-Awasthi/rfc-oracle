@@ -5,6 +5,7 @@ import pandas as pd
 from scipy.special import expit, logit
 
 from rfc_oracle.backtest import candidates
+from rfc_oracle.calibrate import recent_climate
 from rfc_oracle.models import LABEL, STEPS, Encoder, known_by
 from rfc_oracle.snapshots import FEATURES, HORIZON_MONTHS
 
@@ -12,11 +13,12 @@ from rfc_oracle.snapshots import FEATURES, HORIZON_MONTHS
 class Forecaster:
     """The plain average, in log-odds, of the six base models."""
 
-    def __init__(self, extra=()):
-        self.extra = list(extra)
+    def __init__(self, extra=(), climate=False):
+        self.extra, self.climate = list(extra), climate
 
     def fit(self, data, as_of):
         self.as_of = as_of
+        self.shift = recent_climate(data, as_of) if self.climate else 0.0
         self.encoder = Encoder(extra=self.extra).fit(data)
         x = self.encoder.transform(data)
         self.models = {}
@@ -33,7 +35,9 @@ class Forecaster:
         x = self.encoder.transform(rows)
         each = {name: model.predict(x, rows) for name, model in self.models.items()}
         odds = [logit(np.clip(p.astype(float), 1e-4, 1 - 1e-4)) for p in each.values()]
-        return expit(np.mean(odds, axis=0)), pd.DataFrame(each)
+        # Models saved before version 3 have no shift.
+        shift = getattr(self, "shift", 0.0)
+        return expit(np.mean(odds, axis=0) + shift), pd.DataFrame(each)
 
     def drivers(self, rows):
         """Push of each feature on the classifier's log-odds, one row per draft."""

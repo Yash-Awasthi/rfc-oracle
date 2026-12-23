@@ -1,10 +1,12 @@
 import json
+from types import SimpleNamespace
 
 import joblib
 import numpy as np
 import pandas as pd
 import pytest
 from conftest import day
+from scipy.special import expit
 from test_publish import FakeModel
 
 from rfc_oracle import publish, publish_v2
@@ -77,3 +79,44 @@ def test_a_failed_description_publishes_nothing(raw, tmp_path):
 def test_forecaster_remembers_extra_features():
     assert Forecaster(("mail_total",)).extra == ["mail_total"]
     assert Forecaster().extra == []
+
+
+def test_versions_share_one_description(raw, tmp_path):
+    model, site, calls = tmp_path / "model.joblib", tmp_path / "site", []
+    joblib.dump(FakeModel(), model)
+    names = set(History(raw).rows_at(day("2015-07-01")))
+
+    def describe(frame):
+        calls.append(1)
+        return frame
+
+    models = {"_v2": model, "_v3": model}
+    publish_v2.publish_each(models, raw, site, day("2015-07-01"), names, describe)
+    assert len(calls) == 1
+    assert (site / "forecasts_v3" / "2015-07-01.csv").exists()
+
+
+def test_different_drafts_publish_nothing(raw, tmp_path):
+    model, site = tmp_path / "model.joblib", tmp_path / "site"
+    joblib.dump(FakeModel(), model)
+    with pytest.raises(RuntimeError, match="different drafts"):
+        publish_v2.publish_each(
+            {"_v2": model}, raw, site, day("2015-07-01"), {"draft-x-y"}, lambda frame: frame
+        )
+    assert not list((site / "forecasts_v2").iterdir())
+
+
+class Constant:
+    def predict(self, x, rows):
+        return np.full(len(rows), 0.5)
+
+
+@pytest.mark.parametrize("shift", [None, -1.0])
+def test_shift_moves_the_forecast_and_older_models_have_none(shift):
+    forecaster = Forecaster()
+    forecaster.models = {"only": Constant()}
+    forecaster.encoder = SimpleNamespace(transform=lambda rows: rows)
+    if shift is not None:
+        forecaster.shift = shift
+    chance, _ = forecaster.predict(pd.DataFrame({"name": ["draft-x-y"]}))
+    assert chance[0] == pytest.approx(expit(shift or 0.0))
