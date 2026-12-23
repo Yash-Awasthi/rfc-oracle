@@ -1,0 +1,21 @@
+{
+  "generated": "2026-12-23T19:10:30Z",
+  "latest": "2026-12-23.csv",
+  "model_sha256": "96d778738dcaf1094725ebcedbee2ceeb220f9a5a14710e3798dc735038b65ac",
+  "states": {
+    "individual": 3201,
+    "adopted": 706,
+    "iesg": 228,
+    "dormant": 1775
+  },
+  "record": [
+    {
+      "date": "2026-12-23",
+      "drafts": 5910,
+      "expected_rfcs": 399.7,
+      "rfcs_so_far": 0,
+      "due": "2028-12-23",
+      "final": false
+    }
+  ]
+}

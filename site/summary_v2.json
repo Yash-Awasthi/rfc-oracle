@@ -1,12 +1,12 @@
 {
-  "generated": "2026-12-22T00:40:28Z",
-  "latest": "2026-12-22.csv",
+  "generated": "2026-12-23T19:10:30Z",
+  "latest": "2026-12-23.csv",
   "model_sha256": "c40dd5c4af74c60194e8bbe95fb48e66fbeaf1bdeb67eae5bac0f4d2acffb4e5",
   "states": {
-    "individual": 3198,
+    "individual": 3201,
     "adopted": 706,
     "iesg": 228,
-    "dormant": 1771
+    "dormant": 1775
   },
   "record": [
     {
@@ -15,6 +15,14 @@
       "expected_rfcs": 496.2,
       "rfcs_so_far": 0,
       "due": "2028-12-22",
+      "final": false
+    },
+    {
+      "date": "2026-12-23",
+      "drafts": 5910,
+      "expected_rfcs": 496.4,
+      "rfcs_so_far": 0,
+      "due": "2028-12-23",
       "final": false
     }
   ]
